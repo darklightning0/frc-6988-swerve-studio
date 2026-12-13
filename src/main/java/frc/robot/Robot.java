@@ -27,14 +27,15 @@ public class Robot extends TimedRobot {
     @Override
     public void robotPeriodic() {
         m_timeAndJoystickReplay.update();
-        CommandScheduler.getInstance().run(); 
+        m_robotContainer.studioPeriodic();   // before the scheduler, so this loop's decision is used
+        CommandScheduler.getInstance().run();
     }
 
     @Override
     public void disabledInit() {}
 
     @Override
-    public void disabledPeriodic() {}
+    public void disabledPeriodic() { m_robotContainer.studioSeed(); }
 
     @Override
     public void disabledExit() {}
