@@ -43,7 +43,8 @@ public class RobotContainer {
     /* Ordinate 2D studio: while the driver HOLDS the right trigger (the deadman), in teleop, the studio's virtual robot drives
        this one, through StudioGuard's rules (0.5 m/s, 100 ms timeout). Let go and the joystick drives again. */
     public final StudioDrive studio = new StudioDrive(() -> joystick.getRightTriggerAxis() > 0.5, StudioGuard.firstRuns());
-    private static final String LIMELIGHT = "limelight";   // the Limelight's name on its web page
+    // The two Limelights' names, as set on each one's web page (Settings → hostname): one at the front, one at the back
+    private static final String[] LIMELIGHTS = { "limelight-front", "limelight-back" };
 
     public RobotContainer() {
         configureBindings();
@@ -93,11 +94,11 @@ public class RobotContainer {
     /** Every loop, before the scheduler: the studio's decision and the Limelight's position. */
     public void studioPeriodic() {
         studio.periodic();
-        LimelightFusion.update(drivetrain, LIMELIGHT);
+        for (String ll : LIMELIGHTS) LimelightFusion.update(drivetrain, ll);   // each camera that sees a tag adds its measurement
     }
 
     /** While disabled: the robot's position set from the tags (MegaTag1). */
-    public void studioSeed() { LimelightFusion.seed(drivetrain, LIMELIGHT); }
+    public void studioSeed() { for (String ll : LIMELIGHTS) if (LimelightFusion.seed(drivetrain, ll)) break; }
 
     public Command getAutonomousCommand() {
         // Simple drive forward auton
