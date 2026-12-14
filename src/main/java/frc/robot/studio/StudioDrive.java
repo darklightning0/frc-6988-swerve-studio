@@ -32,7 +32,7 @@ public final class StudioDrive {
     private final DoubleArraySubscriber command;
     private final StringPublisher status;
     private final DoubleArrayPublisher limits;
-    private final SwerveRequest.RobotCentric drive = new SwerveRequest.RobotCentric().withDriveRequestType(DriveRequestType.OpenLoopVoltage);
+    private final SwerveRequest.RobotCentric drive = new SwerveRequest.RobotCentric().withDriveRequestType(DriveRequestType.Velocity);   // closed loop: open-loop voltage lost ~20 % to friction at the studio's 0.5 m/s (simulator, 2026-12-14)
     private StudioGuard.Decision decision = null;
     private long logged = -1;
 

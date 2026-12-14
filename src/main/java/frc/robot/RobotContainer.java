@@ -21,6 +21,7 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.studio.LimelightFusion;
 import frc.robot.studio.StudioDrive;
+import edu.wpi.first.wpilibj.DriverStation;
 import frc.robot.studio.StudioGuard;
 
 public class RobotContainer {
@@ -87,8 +88,10 @@ public class RobotContainer {
 
         drivetrain.registerTelemetry(logger::telemeterize);
 
-        // The studio drives while it is allowed to (StudioGuard decides every loop)
-        new Trigger(studio::takingOver).whileTrue(drivetrain.applyRequest(() -> studio.request(drivetrain.getState().Pose)));
+        // The studio drives while it is allowed to (StudioGuard decides every loop). "Enabled" is part of the trigger: disabling cancels
+        // the command, and a trigger that stayed true through a disable (deadman still held) would never start it again (found in the
+        // WPILib simulator, 2026-12-14: after disable and enable the guard said "following the studio" and the robot stood still).
+        new Trigger(() -> studio.takingOver() && DriverStation.isEnabled()).whileTrue(drivetrain.applyRequest(() -> studio.request(drivetrain.getState().Pose)));
     }
 
     /** Every loop, before the scheduler: the studio's decision and the Limelight's position. */
