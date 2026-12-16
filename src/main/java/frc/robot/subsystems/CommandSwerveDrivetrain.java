@@ -16,6 +16,10 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
+import edu.wpi.first.util.datalog.DataLog;
+import edu.wpi.first.util.datalog.DoubleLogEntry;
+import edu.wpi.first.util.datalog.StringLogEntry;
+import edu.wpi.first.wpilibj.DataLogManager;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Notifier;
@@ -55,6 +59,29 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     public static final boolean SMALL_SPACE = true;
     private static final double SMALL_RAMP_V_PER_S = 0.5, SMALL_STEP_V = 1.5, SMALL_TIMEOUT_S = 2.5, SMALL_DYNAMIC_S = 1.2;
 
+    /* The translation tests also go into the robot's .wpilog (DataLogManager), so kS, kV and kA can be fitted straight from it
+     * (Ordinate 2D's robot_bridge/sysid_fit.py), without converting the .hoot in Tuner X first. */
+    private final DataLog m_log = DataLogManager.getLog();
+    private final StringLogEntry m_sysIdState = new StringLogEntry(m_log, "SysId/Translation/state");
+    private final DoubleLogEntry m_sysIdVolts = new DoubleLogEntry(m_log, "SysId/Translation/volts");
+    private final DoubleLogEntry m_sysIdVelocity = new DoubleLogEntry(m_log, "SysId/Translation/velocity_mps");
+    private final DoubleLogEntry m_sysIdPosition = new DoubleLogEntry(m_log, "SysId/Translation/position_m");
+
+    /** The voltage applied this loop and the four drive wheels' mean speed and distance (forward is positive). */
+    private void logTranslation(double volts) {
+        var s = getState();
+        if (s == null || s.ModuleStates == null || s.ModulePositions == null) return;
+        double v = 0, p = 0;
+        for (int i = 0; i < s.ModuleStates.length; i++) {
+            v += s.ModuleStates[i].speedMetersPerSecond;
+            p += s.ModulePositions[i].distanceMeters;
+        }
+        long now = edu.wpi.first.util.WPIUtilJNI.now();
+        m_sysIdVolts.append(volts, now);
+        m_sysIdVelocity.append(v / s.ModuleStates.length, now);
+        m_sysIdPosition.append(p / s.ModulePositions.length, now);
+    }
+
     /* SysId routine for characterizing translation. This is used to find PID gains for the drive motors. */
     private final SysIdRoutine m_sysIdRoutineTranslation = new SysIdRoutine(
         new SysIdRoutine.Config(
@@ -64,10 +91,16 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             Volts.of(SMALL_SPACE ? SMALL_STEP_V : 4),                         // template: 4 V (to prevent brownout)
             SMALL_SPACE ? Seconds.of(SMALL_TIMEOUT_S) : null,                 // template: 10 s
             // Log state with SignalLogger class
-            state -> SignalLogger.writeString("SysIdTranslation_State", state.toString())
+            state -> {
+                SignalLogger.writeString("SysIdTranslation_State", state.toString());
+                m_sysIdState.append(state.toString());
+            }
         ),
         new SysIdRoutine.Mechanism(
-            output -> setControl(m_translationCharacterization.withVolts(output)),
+            output -> {
+                setControl(m_translationCharacterization.withVolts(output));
+                logTranslation(output.in(Volts));
+            },
             null,
             this
         )
