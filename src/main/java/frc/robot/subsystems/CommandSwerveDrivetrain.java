@@ -50,12 +50,19 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private final SwerveRequest.SysIdSwerveSteerGains m_steerCharacterization = new SwerveRequest.SysIdSwerveSteerGains();
     private final SwerveRequest.SysIdSwerveRotation m_rotationCharacterization = new SwerveRequest.SysIdSwerveRotation();
 
+    /* Translation SysId in a small practice area: slow ramp, small step, each test ends by itself (see the routine below). Set
+     * SMALL_SPACE false on a full field to get the template's longer tests. */
+    public static final boolean SMALL_SPACE = true;
+    private static final double SMALL_RAMP_V_PER_S = 0.5, SMALL_STEP_V = 1.5, SMALL_TIMEOUT_S = 2.5, SMALL_DYNAMIC_S = 1.2;
+
     /* SysId routine for characterizing translation. This is used to find PID gains for the drive motors. */
     private final SysIdRoutine m_sysIdRoutineTranslation = new SysIdRoutine(
         new SysIdRoutine.Config(
-            null,        // Use default ramp rate (1 V/s)
-            Volts.of(4), // Reduce dynamic step voltage to 4 V to prevent brownout
-            null,        // Use default timeout (10 s)
+            // SMALL_SPACE (a 2 x 2 m practice square): each test stops by itself before the tape. Measured in the WPILib simulator
+            // (2026-12-14): the template's 1 V/s for 10 s and 4 V step drove 7-10 m (1 m in 0.8 s on the fast test).
+            SMALL_SPACE ? Volts.of(SMALL_RAMP_V_PER_S).per(Second) : null,   // template: 1 V/s
+            Volts.of(SMALL_SPACE ? SMALL_STEP_V : 4),                         // template: 4 V (to prevent brownout)
+            SMALL_SPACE ? Seconds.of(SMALL_TIMEOUT_S) : null,                 // template: 10 s
             // Log state with SignalLogger class
             state -> SignalLogger.writeString("SysIdTranslation_State", state.toString())
         ),
@@ -217,7 +224,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * @return Command to run
      */
     public Command sysIdDynamic(SysIdRoutine.Direction direction) {
-        return m_sysIdRoutineToApply.dynamic(direction);
+        Command c = m_sysIdRoutineToApply.dynamic(direction);
+        return SMALL_SPACE ? c.withTimeout(SMALL_DYNAMIC_S) : c;   // the step reaches full speed at once: a shorter test
     }
 
     @Override
