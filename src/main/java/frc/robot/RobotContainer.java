@@ -23,6 +23,7 @@ import frc.robot.studio.LimelightFusion;
 import frc.robot.studio.StudioDrive;
 import edu.wpi.first.wpilibj.DriverStation;
 import frc.robot.studio.StudioGuard;
+import frc.robot.advisor.HubAdvisor;
 
 public class RobotContainer {
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top speed
@@ -46,6 +47,9 @@ public class RobotContainer {
     public final StudioDrive studio = new StudioDrive(() -> joystick.getRightTriggerAxis() > 0.5, StudioGuard.firstRuns());
     // The two Limelights' names, as set on each one's web page (Settings → hostname): one at the front, one at the back
     private static final String[] LIMELIGHTS = { "limelight-front", "limelight-back" };
+
+    /* Driver advisor step 1: the hub shift clock (Advisor/ in NetworkTables) and a rumble 5 s before our hub turns on or off. */
+    public final HubAdvisor advisor = new HubAdvisor(joystick.getHID());
 
     public RobotContainer() {
         configureBindings();
@@ -101,6 +105,7 @@ public class RobotContainer {
     /** Every loop, before the scheduler: the studio's decision and the Limelight's position. */
     public void studioPeriodic() {
         studio.periodic();
+        advisor.periodic();
         for (String ll : LIMELIGHTS) LimelightFusion.update(drivetrain, ll);   // each camera that sees a tag adds its measurement
     }
 
