@@ -35,7 +35,10 @@ public class Robot extends TimedRobot {
     public void disabledInit() {}
 
     @Override
-    public void disabledPeriodic() { m_robotContainer.studioSeed(); }
+    public void disabledPeriodic() {
+        m_robotContainer.studioSeed();
+        OffsetCapture.publish(m_robotContainer.drivetrain);   // each wheel's angle from straight, for the offset check
+    }
 
     @Override
     public void disabledExit() {}

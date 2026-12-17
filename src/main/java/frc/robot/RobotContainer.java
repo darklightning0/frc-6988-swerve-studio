@@ -89,6 +89,9 @@ public class RobotContainer {
 
         drivetrain.registerTelemetry(logger::telemeterize);
 
+        // Wheel offsets from straightened wheels, disabled only (OffsetCapture): a SmartDashboard button prints the lines to paste.
+        OffsetCapture.install(drivetrain);
+
         // The studio drives while it is allowed to (StudioGuard decides every loop). "Enabled" is part of the trigger: disabling cancels
         // the command, and a trigger that stayed true through a disable (deadman still held) would never start it again (found in the
         // WPILib simulator, 2026-12-14: after disable and enable the guard said "following the studio" and the robot stood still).
